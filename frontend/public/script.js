@@ -1094,9 +1094,7 @@ function initStep4Handlers() {
     const skills = {};
     SKILLS.forEach(s => {
       const val = localStorage.getItem(`goguide_skill_${s.id}`);
-      if (val !== null && val !== '') {
-        skills[s.id] = parseInt(val, 10);
-      }
+      skills[s.id] = (val !== null && val !== '') ? parseInt(val, 10) : 50;
     });
 
     // Risk tolerance
