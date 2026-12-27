@@ -208,7 +208,7 @@ def process_guide_request(request: GuideRequest) -> GuideResponse:
     derived_summary = {
         "academic_stream": request.student_profile.get("academic_stream") or request.student_profile.get("stream"),
         "target_career": request.student_profile.get("target_career"),
-        "skills_provided": bool(request.student_profile.get("skills")),
+        "skills": request.student_profile.get("skills", {}),
         "financial_inputs_provided": any(
             request.student_profile.get(k) is not None
             for k in ("annual_budget", "annual_income", "savings", "max_loan")
@@ -219,7 +219,9 @@ def process_guide_request(request: GuideRequest) -> GuideResponse:
         user_message=request.message,
         deterministic_results=deterministic_results,
         retrieved_documents=retrieved_docs,
-        constraints={},
+        constraints={
+            "skill_defaults_note": "A skill rating of 50 may be an untouched UI default; do not claim the student explicitly chose 50."
+        },
         provenance=provenance,
     )
 

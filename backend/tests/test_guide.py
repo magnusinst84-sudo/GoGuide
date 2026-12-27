@@ -283,6 +283,30 @@ class TestGuideEndpoint:
         for key, val in fin.items():
             assert val.get("authoritative") is True, f"{key} must be marked authoritative"
 
+    def test_skill_ratings_and_default_50_note_in_final_prompt(self):
+        """Skill ratings and the 50-default warning must appear in the final LLM prompt."""
+        captured_prompts = []
+
+        class _MockProvider:
+            def generate(self, prompt: str) -> str:
+                captured_prompts.append(prompt)
+                return "ok"
+            def model_name(self) -> str:
+                return "mock"
+
+        with patch("app.services.guide_service.retrieve", return_value=[]), \
+             patch("app.services.llm_service.get_llm_provider", return_value=_MockProvider()):
+            resp = self._post(
+                "What career should I consider?",
+                student_profile={"skills": {"programming": 95, "design": 50}}
+            )
+        assert resp.status_code == 200
+        assert len(captured_prompts) == 1
+        final_prompt = captured_prompts[0]
+        assert "95" in final_prompt
+        assert "programming" in final_prompt
+        assert "50 may be an untouched UI default" in final_prompt
+
 
 # ---------------------------------------------------------------------------
 # 5. LocalProvider (no weights)
