@@ -12,7 +12,7 @@ def test_monthly_emi():
 
 def test_affordability_ratio():
     assert affordability_ratio(1000, 10000) == 0.1
-    assert affordability_ratio(1000, 0) == float('inf')
+    assert affordability_ratio(1000, 0) is None
 
 def test_financial_feasibility():
     res = financial_feasibility(50000, 100000, 0.2, 0.3)

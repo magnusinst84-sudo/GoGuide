@@ -55,8 +55,9 @@ class RAGIndex:
             logger.warning("RAG index files not found. Run the build script.")
             return
 
-        from sentence_transformers import SentenceTransformer
-        self.model = SentenceTransformer(RAG_EMBEDDING_MODEL)
+        from fastembed import TextEmbedding
+        model_name = RAG_EMBEDDING_MODEL if "/" in RAG_EMBEDDING_MODEL else f"sentence-transformers/{RAG_EMBEDDING_MODEL}"
+        self.model = TextEmbedding(model_name=model_name)
         self.index = faiss.read_index(index_file)
         
         with open(docs_file, 'r', encoding='utf-8') as f:
@@ -86,7 +87,7 @@ class RAGIndex:
             top_k = RAG_TOP_K
             
         # Get query embedding
-        query_emb = self.model.encode([query])
+        query_emb = np.array(list(self.model.embed([query])))
         
         # FAISS search
         # Search a bit more in case we need to filter

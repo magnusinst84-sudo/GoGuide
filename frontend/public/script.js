@@ -1518,9 +1518,11 @@ function populateResultsFromBackend(data) {
       const emi = getVal(fin.monthly_emi);
       topCareer.monthly_emi = typeof emi === 'number' ? `₹${Math.round(emi).toLocaleString('en-IN')} / mo` : String(emi);
       const ar = getVal(fin.affordability_ratio);
-      topCareer.emi_ratio = typeof ar === 'number' ? `${(ar * 100).toFixed(1)}%` : String(ar);
+      topCareer.emi_ratio = typeof ar === 'number' ? `${(ar * 100).toFixed(1)}%` : (ar === null ? 'Not enough salary data' : String(ar));
       const isFeasible = getVal(fin.is_feasible);
-      if (typeof isFeasible === 'boolean') {
+      if (isFeasible === null || isFeasible === undefined) {
+        topCareer.fin_status = 'Not enough salary data';
+      } else if (typeof isFeasible === 'boolean') {
         topCareer.fin = isFeasible ? 0.9 : 0.3;
       }
     }

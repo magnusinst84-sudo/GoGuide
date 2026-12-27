@@ -98,7 +98,7 @@ def _run_financial_solver(profile: Dict[str, Any]) -> Dict[str, Any]:
     tc   = total_cost(tuition, living, years)
     fn   = funding_need(tc, savings, annual_bud, years, scholarship)
     emi  = monthly_emi(fn, monthly_rate, loan_months)
-    ar   = affordability_ratio(emi, entry_sal) if entry_sal > 0 else float("inf")
+    ar   = affordability_ratio(emi, entry_sal)
     feas = financial_feasibility(fn, loan_cap, ar, max_ratio)
 
     return {
@@ -204,9 +204,18 @@ def process_guide_request(request: GuideRequest) -> GuideResponse:
         for doc in retrieved_docs
     ])
 
-    # ── Assemble LLMContext ───────────────────────────────────────────────
+    # ── Assemble LLMContext (derived summary only, no raw PII) ────────────
+    derived_summary = {
+        "academic_stream": request.student_profile.get("academic_stream") or request.student_profile.get("stream"),
+        "target_career": request.student_profile.get("target_career"),
+        "skills_provided": bool(request.student_profile.get("skills")),
+        "financial_inputs_provided": any(
+            request.student_profile.get(k) is not None
+            for k in ("annual_budget", "annual_income", "savings", "max_loan")
+        ),
+    }
     context = LLMContext(
-        user_profile=request.student_profile,
+        user_profile=derived_summary,
         user_message=request.message,
         deterministic_results=deterministic_results,
         retrieved_documents=retrieved_docs,
@@ -214,13 +223,18 @@ def process_guide_request(request: GuideRequest) -> GuideResponse:
         provenance=provenance,
     )
 
-    # ── Call LLM ─────────────────────────────────────────────────────────
+    # ── Call LLM (graceful fallback on provider failure) ──────────────────
     llm_req = LLMRequest(prompt=request.message, context=context)
-    llm_resp = process_chat_request(llm_req)
+    try:
+        llm_resp = process_chat_request(llm_req)
+        answer_text = llm_resp.response_text
+    except Exception as e:
+        logger.warning(f"LLM provider failed, returning deterministic results only: {e}")
+        answer_text = "Explanation unavailable (LLM provider error). Deterministic results are shown above."
 
     return GuideResponse(
         status="AVAILABLE",
-        answer=llm_resp.response_text,
+        answer=answer_text,
         intent=intents,
         recommendations=deterministic_results.get("recommendations", {}).get("value", []) if isinstance(deterministic_results.get("recommendations"), dict) else [],
         skill_gap=deterministic_results.get("skill_gap", {}).get("value") if isinstance(deterministic_results.get("skill_gap"), dict) else None,

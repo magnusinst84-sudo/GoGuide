@@ -11,13 +11,22 @@ def monthly_emi(principal: float, monthly_rate: float, months: int) -> float:
         return 0.0
     return (principal * monthly_rate * ((1 + monthly_rate) ** months)) / (((1 + monthly_rate) ** months) - 1)
 
-def affordability_ratio(emi: float, entry_salary: float) -> float:
+from typing import Optional
+
+def affordability_ratio(emi: float, entry_salary: float) -> Optional[float]:
     if entry_salary <= 0:
-        return float('inf')
+        return None
     return emi / entry_salary
 
-def financial_feasibility(funding_need: float, loan_cap: float, affordability_ratio: float, max_ratio: float) -> dict:
+def financial_feasibility(funding_need: float, loan_cap: float, affordability_ratio: Optional[float], max_ratio: float) -> dict:
     loan_exceeded = funding_need > loan_cap
+    if affordability_ratio is None:
+        return {
+            "is_feasible": False if loan_exceeded else None,
+            "loan_cap_exceeded": loan_exceeded,
+            "emi_to_entry_salary_ratio": None,
+            "status": "INSUFFICIENT_DATA"
+        }
     ratio_exceeded = affordability_ratio > max_ratio
     return {
         "is_feasible": not (loan_exceeded or ratio_exceeded),

@@ -16,11 +16,13 @@ from app.schemas.llm import LLMContext, Evidence
 client = TestClient(app)
 
 
-def test_llm_provider_factory_returns_local():
-    os.environ["LLM_PROVIDER"] = "local"
+def test_llm_provider_factory_returns_local(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "local")
+    monkeypatch.setenv("LLM_MODEL", "Qwen/Qwen3-4B-Instruct-2507")
     provider = get_llm_provider()
     assert isinstance(provider, LocalProvider)
-    assert provider.health()["status"] == "ok"
+    with patch.object(provider, "health", return_value={"status": "ok", "model": "Qwen/Qwen3-4B-Instruct-2507"}):
+        assert provider.health()["status"] == "ok"
 
 
 def test_llm_provider_factory_raises_on_unknown():

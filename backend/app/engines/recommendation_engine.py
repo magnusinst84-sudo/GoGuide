@@ -3,6 +3,23 @@ import csv
 import math
 from collections import defaultdict
 from typing import Dict, Any, List
+from app.engines.skill_gap_engine import UI_TO_CANONICAL
+
+UI_STREAM_TO_FIELDS = {
+    'science_pcm': ['computer science', 'physics', 'mathematics', 'engineering'],
+    'science (pcm)': ['computer science', 'physics', 'mathematics', 'engineering'],
+    'science_pcb': ['biology', 'medicine', 'biotechnology', 'environmental science'],
+    'science (pcb)': ['biology', 'medicine', 'biotechnology', 'environmental science'],
+    'science_pcmb': ['computer science', 'biology', 'mathematics', 'physics'],
+    'commerce_math': ['statistics', 'economics', 'business administration', 'finance'],
+    'commerce_no_math': ['business administration', 'commerce', 'management'],
+    'commerce': ['business administration', 'commerce', 'economics'],
+    'arts_humanities': ['fine arts', 'political science & public policy', 'psychology', 'english'],
+    'arts': ['fine arts', 'political science & public policy', 'psychology'],
+    'engineering': ['computer science', 'civil engineering', 'electronics & communication engineering', 'aerospace engineering'],
+    'medical': ['medicine', 'biology', 'pharmacy'],
+    'vocational': ['electronics & communication engineering', 'information technology (science)'],
+}
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 DATA = os.path.join(BASE_DIR, 'data')
@@ -88,6 +105,14 @@ class RecommendationEngine:
 
         _, sk_dict_rows = load_csv(os.path.join(DICTS, 'skill_dictionary.csv'))
         skill_name_to_id = {normalize_skill(r[1]): r[0] for r in sk_dict_rows}
+        skill_id_to_ui = {}
+        for r in sk_dict_rows:
+            if len(r) > 1:
+                sk_lower = r[1].lower()
+                for ui_sk, keywords in UI_TO_CANONICAL.items():
+                    if any(k in sk_lower for k in keywords):
+                        skill_id_to_ui[r[0]] = ui_sk
+                        break
 
         _, mk_rows = load_csv(os.path.join(CROSS, 'occupation_market_edges.csv'))
         real_counts = defaultdict(int)
@@ -136,6 +161,7 @@ class RecommendationEngine:
             'field_to_edu_id': field_to_edu_id,
             'occ_required_skills': occ_required_skills,
             'skill_name_to_id': skill_name_to_id,
+            'skill_id_to_ui': skill_id_to_ui,
             'market_scores': market_scores,
             'progression_scores': progression_scores
         }
@@ -153,10 +179,16 @@ class RecommendationEngine:
                     cluster = self.graph['occ_to_cluster'].get(oid)
                     break
         
-        stream = profile.get('academic_stream')
+        stream = profile.get('academic_stream') or profile.get('stream')
         student_edu_id = None
         if stream:
-            student_edu_id = self.graph['field_to_edu_id'].get(stream.lower())
+            s_low = str(stream).strip().lower()
+            student_edu_id = self.graph['field_to_edu_id'].get(s_low)
+            if not student_edu_id and s_low in UI_STREAM_TO_FIELDS:
+                for cand in UI_STREAM_TO_FIELDS[s_low]:
+                    if cand in self.graph['field_to_edu_id']:
+                        student_edu_id = self.graph['field_to_edu_id'][cand]
+                        break
 
         matched_occs = self.graph['cluster_to_occ'].get(cluster, set()) if cluster else set()
         candidate_occs = matched_occs | set(self.graph['market_scores'].keys()) | set(self.graph['progression_scores'].keys())
@@ -185,8 +217,28 @@ class RecommendationEngine:
                     education_fit = 1.0 if rel == 'DIRECT' else (0.6 if rel in ('COMMON', 'RELATED') else None)
                     edu_fit_avail = education_fit is not None
 
+            student_skills = profile.get('skills') or {}
+            if hasattr(student_skills, 'model_dump'):
+                student_skills = student_skills.model_dump()
+
             skill_fit_avail = False
             skill_fit = None
+            req_sids = self.graph['occ_required_skills'].get(occ_id, set())
+            if student_skills and req_sids:
+                matched_scores = []
+                for sid in req_sids:
+                    ui_sk = self.graph['skill_id_to_ui'].get(sid)
+                    if ui_sk and ui_sk in student_skills:
+                        val = max(0.0, min(100.0, float(student_skills[ui_sk]))) / 100.0
+                        matched_scores.append(val)
+                if matched_scores:
+                    coverage = len(matched_scores) / len(req_sids)
+                    avg_rating = sum(matched_scores) / len(matched_scores)
+                    skill_fit = round(avg_rating * coverage, 4)
+                    skill_fit_avail = True
+            if not skill_fit_avail and student_skills:
+                skill_fit = 0.0
+                skill_fit_avail = True
 
             mkt = self.graph['market_scores'].get(occ_id)
             if mkt and mkt['score'] is not None:
