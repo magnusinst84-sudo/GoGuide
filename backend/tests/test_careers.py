@@ -3,14 +3,14 @@ import os
 from pathlib import Path
 import pytest
 
-from backend.app.data.loaders import (
+from app.data.loaders import (
     DuplicateIDError,
     MalformedJSONError,
     load_r2_data,
 )
-from backend.app.data.indexes import R2Indexes
-from backend.app.data.repositories.career_repository import CareerRepository
-from backend.app.data.repositories.education_repository import EducationRepository
+from app.data.indexes import R2Indexes
+from app.data.repositories.career_repository import CareerRepository
+from app.data.repositories.education_repository import EducationRepository
 
 
 def _write_json(path: Path, data: object) -> None:

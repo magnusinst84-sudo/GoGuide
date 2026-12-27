@@ -1,6 +1,6 @@
-from backend.app.data.loaders import load_r2_data
-from backend.app.data.indexes import R2Indexes
-from backend.app.data.repositories.scholarship_repository import ScholarshipRepository
+from app.data.loaders import load_r2_data
+from app.data.indexes import R2Indexes
+from app.data.repositories.scholarship_repository import ScholarshipRepository
 
 
 def test_scholarship_repository_known_id():

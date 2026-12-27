@@ -1,5 +1,5 @@
-from backend.app.data.loaders import load_r2_data
-from backend.app.data.repositories.opportunity_repository import LocalOpportunityRepository
+from app.data.loaders import load_r2_data
+from app.data.repositories.opportunity_repository import LocalOpportunityRepository
 
 
 def test_opportunity_repository_list():

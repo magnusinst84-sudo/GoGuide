@@ -1,4 +1,4 @@
-from backend.app.data.repositories.skill_repository import SkillRepository
+from app.data.repositories.skill_repository import SkillRepository
 
 
 def test_skill_repository_known_occupation():

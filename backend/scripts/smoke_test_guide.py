@@ -17,8 +17,8 @@ import json
 # Ensure backend/ is on path when invoked as a module
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
-from backend.app.rag.index import RAGIndex
-from backend.app.schemas.llm import LLMContext, Evidence
+from app.rag.index import RAGIndex
+from app.schemas.llm import LLMContext, Evidence
 
 
 TEST_QUERIES = [
@@ -59,8 +59,8 @@ def run_retrieval_smoke(index: RAGIndex):
 
 
 def run_full_smoke(index: RAGIndex):
-    from backend.app.schemas.llm import LLMRequest
-    from backend.app.services.llm_service import process_chat_request
+    from app.schemas.llm import LLMRequest
+    from app.services.llm_service import process_chat_request
 
     query = "I like computers and mathematics. What careers could fit me?"
     retrieved = index.retrieve(query, top_k=5)

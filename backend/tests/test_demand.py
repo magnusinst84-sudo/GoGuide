@@ -1,5 +1,5 @@
-from backend.app.data.loaders import load_r2_data
-from backend.app.data.repositories.demand_repository import DemandRepository
+from app.data.loaders import load_r2_data
+from app.data.repositories.demand_repository import DemandRepository
 
 
 def test_demand_repository_get_snapshot():

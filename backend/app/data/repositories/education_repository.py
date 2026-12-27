@@ -3,7 +3,7 @@ Education program repository layer operating on R2 loaders and indexes.
 """
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
-from backend.app.data.repositories.career_repository import Career, CareerRepository
+from app.data.repositories.career_repository import Career, CareerRepository
 
 
 @dataclass

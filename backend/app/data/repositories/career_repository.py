@@ -3,8 +3,8 @@ Career repository layer operating on R2 loaders and indexes.
 """
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
-from backend.app.data.loaders import MalformedJSONError
-from backend.app.data.indexes import R2Indexes
+from app.data.loaders import MalformedJSONError
+from app.data.indexes import R2Indexes
 
 
 @dataclass

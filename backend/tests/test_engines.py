@@ -1,7 +1,7 @@
 import pytest
-from backend.app.engines.recommendation_engine import get_recommendations
-from backend.app.engines.skill_gap_engine import analyze_skill_gap
-from backend.app.engines.pathway_engine import analyze_pathway
+from app.engines.recommendation_engine import get_recommendations
+from app.engines.skill_gap_engine import analyze_skill_gap
+from app.engines.pathway_engine import analyze_pathway
 
 def test_recommendation_engine_deterministic_output():
     profile = {
@@ -38,7 +38,7 @@ def test_pathway_engine_unavailable_behavior():
     assert pw["status"] == "UNAVAILABLE"
 
 def test_skill_fit_coverage_weighting():
-    from backend.app.engines.recommendation_engine import RecommendationEngine
+    from app.engines.recommendation_engine import RecommendationEngine
     eng = RecommendationEngine()
     eng._initialized = True
     # Two synthetic occupations, each requiring 20 skills;
@@ -72,7 +72,7 @@ def test_skill_fit_coverage_weighting():
     assert scores["OCC_12_OF_20"]["final_score"] > scores["OCC_1_OF_20"]["final_score"]
 
 def test_matched_skill_ranks_above_unmatched():
-    from backend.app.engines.recommendation_engine import RecommendationEngine
+    from app.engines.recommendation_engine import RecommendationEngine
     eng = RecommendationEngine()
     eng._initialized = True
     eng.graph = {

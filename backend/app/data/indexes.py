@@ -2,7 +2,7 @@
 Indexes for R2 dataset entity lookups.
 """
 from typing import Any, Dict, List
-from backend.app.data.loaders import R2DataBundle
+from app.data.loaders import R2DataBundle
 
 
 class R2Indexes:

@@ -3,7 +3,7 @@ Local opportunity repository operating on R2 DataBundle.
 """
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
-from backend.app.data.loaders import R2DataBundle
+from app.data.loaders import R2DataBundle
 
 
 @dataclass
