@@ -96,3 +96,28 @@ def test_matched_skill_ranks_above_unmatched():
     recs = eng.recommend({"skills": {"programming": 90}})
     assert recs[0]["occupation_id"] == "OCC_MATCHED"
     assert recs[0]["final_score"] > recs[1]["final_score"]
+
+def test_strong_programmer_outscores_weak_and_single_match_capped():
+    from backend.app.engines.recommendation_engine import RecommendationEngine
+    eng = RecommendationEngine()
+    eng._initialized = True
+    eng.graph = {
+        "occupations": {"OCC_DEV": "Software Developer"},
+        "cluster_to_occ": {},
+        "occ_to_cluster": {},
+        "edu_to_occ": {},
+        "field_to_edu_id": {},
+        "occ_required_skills": {"OCC_DEV": {"S0"} | {f"U{i}" for i in range(19)}},
+        "skill_name_to_id": {},
+        "skill_id_to_ui": {"S0": "programming"},
+        "market_scores": {"OCC_DEV": {"score": 0.6, "posting_count": 10, "source_type": "SYNTHETIC_PROTOTYPE", "mapping_status": "MATCHED"}},
+        "progression_scores": {"OCC_DEV": {"score": 0.6, "out_edges": 1, "in_edges": 1}},
+    }
+    strong = eng.recommend({"skills": {"programming": 95}})[0]
+    weak = eng.recommend({"skills": {"programming": 25}})[0]
+    assert strong["final_score"] > weak["final_score"]
+
+    perfect_one = eng.recommend({"skills": {"programming": 100}})[0]
+    # n = 1 matched skill -> 1.0 * 1 / (1 + 2) = 0.3333 (cannot score near 1.0)
+    assert abs(perfect_one["factors"]["skill_fit"] - (1.0 / 3.0)) < 1e-3
+    assert perfect_one["factors"]["skill_fit"] < 0.4

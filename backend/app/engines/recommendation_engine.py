@@ -232,9 +232,9 @@ class RecommendationEngine:
                         val = max(0.0, min(100.0, float(student_skills[ui_sk]))) / 100.0
                         matched_scores.append(val)
                 if matched_scores:
-                    coverage = len(matched_scores) / len(req_sids)
-                    avg_rating = sum(matched_scores) / len(matched_scores)
-                    skill_fit = round(avg_rating * coverage, 4)
+                    n = len(matched_scores)
+                    avg_rating = sum(matched_scores) / n
+                    skill_fit = round(avg_rating * (n / (n + 2)), 4)
                     skill_fit_avail = True
             if not skill_fit_avail and student_skills:
                 skill_fit = 0.0
