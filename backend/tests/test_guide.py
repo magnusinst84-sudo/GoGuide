@@ -307,6 +307,16 @@ class TestGuideEndpoint:
         assert "programming" in final_prompt
         assert "50 may be an untouched UI default" in final_prompt
 
+    def test_user_message_not_logged(self, caplog):
+        """User message text must not be written to logs."""
+        sentinel = "SECRET_USER_MESSAGE_XYZ_987"
+        with caplog.at_level("INFO"), \
+             patch("app.services.guide_service.retrieve", return_value=[]), \
+             patch("app.services.guide_service.process_chat_request", return_value=_mock_llm_response()):
+            resp = self._post(f"career {sentinel}")
+        assert resp.status_code == 200
+        assert all(sentinel not in rec.getMessage() for rec in caplog.records)
+
 
 # ---------------------------------------------------------------------------
 # 5. LocalProvider (no weights)

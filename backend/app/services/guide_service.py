@@ -131,7 +131,7 @@ def _run_conflict_engine(student_profile: Dict[str, Any], parent_profile: Dict[s
 
 def process_guide_request(request: GuideRequest) -> GuideResponse:
     intents = _detect_intents(request.message)
-    logger.info(f"Detected intents: {intents} for message: '{request.message[:60]}'")
+    logger.info(f"Detected intents: {intents}")
 
     deterministic_results: Dict[str, Any] = {}
     engines_used: List[str] = []
