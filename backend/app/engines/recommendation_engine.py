@@ -236,9 +236,6 @@ class RecommendationEngine:
                     avg_rating = sum(matched_scores) / n
                     skill_fit = round(avg_rating * (n / (n + 2)), 4)
                     skill_fit_avail = True
-            if not skill_fit_avail and student_skills:
-                skill_fit = 0.0
-                skill_fit_avail = True
 
             mkt = self.graph['market_scores'].get(occ_id)
             if mkt and mkt['score'] is not None:
@@ -296,7 +293,12 @@ class RecommendationEngine:
                     'effective_weights': eff
                 })
         
-        results.sort(key=lambda x: (-x['final_score'], -x['evidence_count'], x['occupation_id']))
+        results.sort(key=lambda x: (
+            -(1 if 'skill_fit' in x['factors'] else 0),
+            -x['final_score'],
+            -x['evidence_count'],
+            x['occupation_id']
+        ))
         return results[:5]
 
 def get_recommendations(profile: Dict[str, Any]) -> List[Dict[str, Any]]:

@@ -1511,12 +1511,12 @@ function populateResultsFromBackend(data) {
       const tc = getVal(fin.total_cost);
       topCareer.total_cost = typeof tc === 'number' ? `₹${(tc / 100000).toFixed(1)} L` : String(tc);
       const fn = getVal(fin.funding_need);
-      topCareer.funding_req = typeof fn === 'number' ? `₹${(fn / 100000).toFixed(1)} L` : String(fn);
+      topCareer.funding_req = typeof fn === 'number' && !Number.isNaN(fn) ? `₹${(fn / 100000).toFixed(1)} L` : 'Not assessed';
       topCareer.loan_need = topCareer.funding_req;
       const emi = getVal(fin.monthly_emi);
-      topCareer.monthly_emi = typeof emi === 'number' ? `₹${Math.round(emi).toLocaleString('en-IN')} / mo` : String(emi);
+      topCareer.monthly_emi = typeof emi === 'number' && !Number.isNaN(emi) ? `₹${Math.round(emi).toLocaleString('en-IN')} / mo` : 'Not assessed';
       const ar = getVal(fin.affordability_ratio);
-      topCareer.emi_ratio = typeof ar === 'number' ? `${(ar * 100).toFixed(1)}%` : (ar === null ? 'Not enough salary data' : String(ar));
+      topCareer.emi_ratio = typeof ar === 'number' && !Number.isNaN(ar) ? `${(ar * 100).toFixed(1)}%` : (ar === null ? 'Not enough salary data' : 'Not assessed');
       const isFeasible = getVal(fin.is_feasible);
       if (isFeasible === null || isFeasible === undefined) {
         topCareer.fin_status = 'Not enough salary data';

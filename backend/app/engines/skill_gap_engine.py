@@ -56,10 +56,11 @@ def analyze_skill_gap(profile: Dict[str, Any], occupation_id: str) -> Dict[str, 
             # Cannot be safely mapped
             unassessed.append(rs.skill_name)
             
-    coverage_score = (matched_req_skills / total_req_skills) if total_req_skills > 0 else 0.0
+    coverage_score = (matched_req_skills / total_req_skills) if total_req_skills > 0 else None
     
     return {
         "occupation_id": occupation_id,
+        "status": "ASSESSED" if total_req_skills > 0 else "NOT_ASSESSED",
         "strengths": strengths,
         "gaps": gaps,
         "unassessed_skills": unassessed,

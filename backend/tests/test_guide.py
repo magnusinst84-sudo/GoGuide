@@ -317,6 +317,24 @@ class TestGuideEndpoint:
         assert resp.status_code == 200
         assert all(sentinel not in rec.getMessage() for rec in caplog.records)
 
+    def test_target_career_used_for_skill_gap_and_pathway(self):
+        """Skill gap & pathway must run on target_career even when another role ranks first."""
+        fake_recs = [
+            {"occupation_id": "GGOCC-00196", "title": "Product Manager", "final_score": 0.9},
+            {"occupation_id": "GGOCC-00115", "title": "Software Engineer", "final_score": 0.7},
+        ]
+        with patch("app.services.guide_service.retrieve", return_value=[]), \
+             patch("app.services.guide_service.get_recommendations", return_value=fake_recs), \
+             patch("app.services.guide_service.process_chat_request", return_value=_mock_llm_response()):
+            resp = self._post(
+                "What career should I consider? What skills am I missing and what degree?",
+                student_profile={"target_career": "Software Engineer", "skills": {"programming": 80}}
+            )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["recommendations"][0]["occupation_id"] == "GGOCC-00196"
+        assert data["skill_gap"]["occupation_id"] == "GGOCC-00115"
+
 
 # ---------------------------------------------------------------------------
 # 5. LocalProvider (no weights)

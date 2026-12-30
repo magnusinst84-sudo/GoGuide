@@ -95,7 +95,8 @@ def test_matched_skill_ranks_above_unmatched():
     }
     recs = eng.recommend({"skills": {"programming": 90}})
     assert recs[0]["occupation_id"] == "OCC_MATCHED"
-    assert recs[0]["final_score"] > recs[1]["final_score"]
+    assert "skill_fit" in recs[0]["factors"]
+    assert "skill_fit" not in recs[1]["factors"]
 
 def test_strong_programmer_outscores_weak_and_single_match_capped():
     from backend.app.engines.recommendation_engine import RecommendationEngine

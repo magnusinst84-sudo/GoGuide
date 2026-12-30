@@ -83,8 +83,18 @@ def _run_financial_solver(profile: Dict[str, Any]) -> Dict[str, Any]:
     Uses real financial_solver functions.
     Pulls values from student profile where present; uses transparent defaults otherwise.
     """
-    tuition   = float(profile.get("tuition_per_year", 0))
-    living    = float(profile.get("living_per_year", 0))
+    tuition   = float(profile.get("tuition_per_year") or 0)
+    living    = float(profile.get("living_per_year") or 0)
+    if tuition <= 0 or living <= 0:
+        return {
+            "status":               _authoritative("NOT_ASSESSED", "financial_solver"),
+            "total_cost":           _authoritative(None, "financial_solver"),
+            "funding_need":         _authoritative(None, "financial_solver"),
+            "monthly_emi":          _authoritative(None, "financial_solver"),
+            "affordability_ratio":  _authoritative(None, "financial_solver"),
+            "is_feasible":          _authoritative(None, "financial_solver"),
+            "loan_cap_exceeded":    _authoritative(None, "financial_solver"),
+        }
     years     = int(profile.get("course_years", 4))
     savings   = float(profile.get("savings", 0))
     annual_bud= float(profile.get("annual_budget", 0))
@@ -167,8 +177,20 @@ def process_guide_request(request: GuideRequest) -> GuideResponse:
             engines_used.append("recommendation_engine")
             provenance.append(Evidence(source="recommendation_engine", value="Top recommendations generated based on profile"))
             
-            # Select the top recommendation or target career for further analysis
-            primary_occ_id = recs[0]["occupation_id"]
+            # Select target_career if given and matched, else fall back to top recommendation
+            primary_occ_id = None
+            target_career = request.student_profile.get("target_career")
+            if target_career:
+                from app.engines.recommendation_engine import RecommendationEngine
+                eng = RecommendationEngine.get_instance()
+                eng.initialize()
+                tc_low = str(target_career).strip().lower()
+                for oid, name in eng.graph.get("occupations", {}).items():
+                    if name.lower() == tc_low:
+                        primary_occ_id = oid
+                        break
+            if not primary_occ_id:
+                primary_occ_id = recs[0]["occupation_id"]
             
             # ── Skill gap engine ──────────────────────────────────────────
             if "skill_gap" in intents or "career_recommendation" in intents:
@@ -220,7 +242,9 @@ def process_guide_request(request: GuideRequest) -> GuideResponse:
         deterministic_results=deterministic_results,
         retrieved_documents=retrieved_docs,
         constraints={
-            "skill_defaults_note": "A skill rating of 50 may be an untouched UI default; do not claim the student explicitly chose 50."
+            "skill_defaults_note": "A skill rating of 50 may be an untouched UI default; do not claim the student explicitly chose 50.",
+            "salary_unit_note": "Market salaries in India job market data are in LPA (Lakhs Per Annum); expected_entry_salary is monthly INR.",
+            "ranking_note": "Recommendations are ordered by list position (index 0 is best); do not rank by final_score alone."
         },
         provenance=provenance,
     )
