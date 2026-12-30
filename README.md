@@ -1,67 +1,76 @@
 # GoGuide
 
 ## 1. Project Overview
-GoGuide is a privacy-first, AI-assisted career and education decision-support platform. It helps students and their families make informed career choices by considering student skills, academic streams, financial constraints, and market evidence.
+GoGuide is a prototype AI-assisted career and education decision-support tool for students and their families. It considers student skills, academic stream, target career and market data.
 
-**The Problem:** Students often choose careers based on incomplete information or peer pressure, ignoring critical factors like skill gaps, financial realities, and educational pathways.
-**The Solution:** GoGuide's recommendation engine acts as a comprehensive advisor, taking inputs through a detailed questionnaire, processing them through customized scoring engines, and providing actionable learning pathways and AI guidance.
+**The problem:** Students often choose careers on incomplete information or peer pressure, overlooking skill gaps, finances and educational pathways.
+
+**The approach:** Rule-based engines score and analyse a questionnaire, and a language model explains the results in plain language. Treat the output as a starting point, not as advice to act on by itself.
 
 ## 2. Key Features
-- **Student Questionnaire:** A comprehensive intake form for student profile data.
-- **Career Recommendations:** AI-driven matching of students to suitable careers.
-- **PRISM-Style Scoring & Fit Analysis:** Evaluates students against occupational requirements.
-- **Financial Feasibility Solver:** Calculates total costs, funding needs, monthly EMIs, and affordability ratios. Explains "blocked" careers.
-- **Skill-Gap Analysis:** Highlights missing skills needed for target occupations.
-- **Education/Pathway Generation:** Provides structured steps for achieving career goals.
-- **Quick Doubts Chatbot:** Immediate, conversational AI assistance for specific student queries.
-- **RAG-Backed Intelligence:** Uses FAISS vector search to retrieve accurate occupational and educational data.
-- **Local LLM (Ollama) Support:** Fully supports running offline local LLMs for inference to protect privacy.
+- **Student questionnaire:** Collects the student profile.
+- **Career recommendations:** Rule-based ranking of occupations.
+- **PRISM-style fit analysis:** Compares student skills with occupational requirements where data exists.
+- **Skill-gap analysis:** Lists missing skills for the target career, or for the top recommendation if no target matches.
+- **Education pathways:** Shows steps towards an occupation where a pathway is on record.
+- **Financial feasibility solver (API only):** Computes total cost, funding need, monthly EMI and affordability ratio when tuition and living costs are supplied.
+- **Quick Doubts chatbot:** Answers student questions using Google Gemini.
+- **Retrieval (RAG):** Uses FAISS vector search to give the model relevant context.
+- **Local LLM support:** Guide answers can be generated on your own machine with Ollama.
 
-## 3. Architecture
-- **Frontend:** Next.js (React 18), Tailwind CSS, handling the user interface and routing.
-- **FastAPI Backend:** A robust Python backend providing REST APIs.
-- **Recommendation/Analysis Engines:** Custom Python engines (`skill_gap_engine.py`, `financial_solver.py`, `conflict_engine.py`) for deterministic scoring and analysis.
-- **RAG/FAISS:** Employs `sentence-transformers` (`all-MiniLM-L6-v2`) and CPU FAISS for document indexing and retrieval.
-- **LLM Integrations:**
-  - **Local/Ollama:** For private, local inference via `LLM_PROVIDER=local` and `OLLAMA_BASE_URL`.
-  - **Gemini:** Used for the Quick Doubts feature.
-- **Data Flow:** Frontend sends structured user profile JSON to the FastAPI backend. The backend orchestrates scoring, fetches contextual data via FAISS, queries the LLM provider, and returns actionable recommendations to the client.
+## 3. Known Limitations
+- Affordability analysis is not available from the web form, which does not collect tuition or living costs.
+- Job market data is synthetic prototype data. Do not rely on its salaries or demand figures.
+- Skill mapping is incomplete, so some careers cannot be scored on skill fit and some recommendations may look unrelated.
+- Some skill names are malformed (for example, `JavaScript++`).
+- Education pathways are missing for some occupations.
+- AI-written explanations can misstate the underlying results.
+- Not deployed. Local use only.
 
-## 4. Repository Structure
+## 4. Architecture
+- **Frontend:** Next.js (React 18) and Tailwind CSS. Form and chat logic is in `frontend/public/script.js`.
+- **Backend:** FastAPI REST API.
+- **Engines:** Python modules for recommendation, skill gap, financial and conflict analysis.
+- **RAG:** `sentence-transformers` (`all-MiniLM-L6-v2`) with CPU FAISS.
+- **LLMs:** The guide endpoint uses the provider set in `LLM_PROVIDER`. Quick Doubts uses Gemini.
+- **Data flow:** The browser calls `/api/...`, Next.js forwards the request to FastAPI, and the backend runs the engines, retrieves context, queries the model and returns the result.
+
+## 5. Repository Structure
 ```text
 DataQuest/
-├── frontend/                  # Next.js Application
-│   ├── app/                   # Next.js App Router
-│   ├── components/            # React UI Components
-│   ├── package.json           # Frontend dependencies
-│   └── .env.example           # Frontend environment variables
-├── backend/                   # FastAPI Application
-│   ├── app/                   # Application source
-│   │   ├── api/               # API Routers (guide, quick_doubts, health)
-│   │   ├── engines/           # Scoring and Logic Engines
-│   │   ├── llm/               # LLM Provider Integrations (Local, Groq, etc.)
-│   │   ├── rag/               # FAISS Index Retrieval
-│   │   ├── schemas/           # Pydantic Data Models
-│   │   └── services/          # Business Logic and Orchestration
-│   ├── data/                  # Source datasets and RAG data
-│   │   └── rag/               # RAG documents and built index.faiss
-│   ├── scripts/               # Maintenance scripts (e.g., build_rag_index.py)
-│   ├── tests/                 # Pytest test suite
-│   ├── requirements.txt       # Python dependencies
-│   └── .env.example           # Backend environment variables
-└── README.md                  # This file
+├── frontend/                  # Next.js application
+│   ├── app/                   # App Router
+│   ├── components/            # React components
+│   ├── public/script.js       # Form and chat logic
+│   ├── next.config.js         # API rewrite
+│   ├── package.json
+│   └── .env.example
+├── backend/                   # FastAPI application
+│   ├── app/
+│   │   ├── api/               # Routers (guide, quick_doubts, health)
+│   │   ├── engines/           # Scoring and analysis
+│   │   ├── llm/               # LLM providers
+│   │   ├── rag/               # FAISS retrieval
+│   │   ├── schemas/           # Pydantic models
+│   │   └── services/          # Orchestration
+│   ├── data/rag/              # RAG documents and index
+│   ├── scripts/               # build_rag_index.py and others
+│   ├── tests/                 # Pytest suite
+│   ├── requirements.txt
+│   └── .env.example
+├── data/processed/            # Processed datasets
+└── README.md
 ```
 
-## 5. Local Setup
-Follow these exact PowerShell commands to get the project running on Windows:
+## 6. Local Setup (Windows PowerShell)
 
-**1. Clone the repository:**
+**1. Clone the repository**
 ```powershell
 git clone <your-repo-url>
 cd DataQuest
 ```
 
-**2. Setup Backend:**
+**2. Set up the backend**
 ```powershell
 cd backend
 python -m venv venv
@@ -69,100 +78,84 @@ python -m venv venv
 pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
+Edit `.env` as described in section 7.
 
-**3. Setup RAG Files:**
-Ensure `documents.jsonl` exists in `backend/data/rag/`, then build the FAISS index:
+**3. Pull the local model** (if `LLM_PROVIDER=local`)
+```powershell
+ollama pull qwen3:4b-instruct
+```
+
+**4. Build the RAG index**
+
+Check that `backend/data/rag/documents.jsonl` exists, then run:
 ```powershell
 python -m scripts.build_rag_index
 ```
-*(This creates `index.faiss` in `backend/data/rag/`)*
 
-**4. Start Backend (Port 8001):**
+**5. Start the backend**
 ```powershell
-uvicorn app.main:app --port 8001 --reload
+python -m uvicorn app.main:app --port 8001 --reload
 ```
 
-**5. Setup Frontend:**
-Open a new PowerShell terminal:
+**6. Set up and start the frontend** (new terminal, from the folder containing `DataQuest`)
 ```powershell
 cd DataQuest\frontend
 npm install
 Copy-Item .env.example .env.local
-```
-
-**6. Start Frontend:**
-```powershell
 npm run dev
 ```
+Open `http://localhost:3000`.
 
-## 6. Environment Variables
+## 7. Environment Variables
 
 ### Backend (`backend/.env`)
 | Variable | Required | Default / Example | Purpose |
 |----------|----------|-------------------|---------|
-| `BACKEND_CORS_ORIGINS` | No | `http://localhost:3000` | Allowed CORS origins for frontend requests. |
-| `LLM_PROVIDER` | Yes | `local` | Provider selection (`local`, `groq`, `huggingface`, `openrouter`). |
-| `LLM_MODEL` | Yes* | `qwen3:4b-instruct` | Required if provider is `local`. Model name in Ollama. |
-| `OLLAMA_BASE_URL` | No | `http://localhost:11434` | URL where the Ollama server is running. |
-| `GEMINI_API_KEY` | No* | `<your_gemini_key>` | Required if using the Gemini-powered Quick Doubts or Provider. |
-| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | The specific Gemini model to use. |
+| `BACKEND_CORS_ORIGINS` | No | `http://localhost:3000` | Allowed CORS origins |
+| `LLM_PROVIDER` | Yes | `local` | `local`, `groq`, `huggingface` or `openrouter` |
+| `LLM_MODEL` | If local | `qwen3:4b-instruct` | Ollama model name |
+| `OLLAMA_BASE_URL` | No | `http://localhost:11434` | Ollama server URL |
+| `GEMINI_API_KEY` | For Quick Doubts | `<your_gemini_key>` | Gemini access |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | Gemini model |
 
 ### Frontend (`frontend/.env.local`)
-| Variable | Required | Default / Example | Purpose |
-|----------|----------|-------------------|---------|
-| `NEXT_PUBLIC_API_URL` | Yes | `http://localhost:8001` | URL of the FastAPI backend. Update to 8001 if testing locally. |
+| Variable | Required | Default | Purpose |
+|----------|----------|---------|---------|
+| `BACKEND_URL` | No | `http://127.0.0.1:8001` | Where Next.js forwards `/api` requests |
 
-*(Ensure you never commit real API keys to version control!)*
+`NEXT_PUBLIC_API_URL` is used only if `BACKEND_URL` is not set. For production builds, set the URL before running `npm run build`.
 
-## 7. API Documentation
-Key endpoints currently implemented:
+Never commit real API keys.
 
-- **GET `/api/health`**
-  - **Purpose:** Checks backend health.
-  - **Response:** `{"status": "ok", "service": "goguide-backend", "version": "0.1.0"}`
+## 8. API
 
-- **POST `/api/guide`**
-  - **Purpose:** Core recommendation endpoint. Processes the student profile and returns comprehensive career and pathway advice.
-  - **Request:** JSON matching the `GuideRequest` schema (includes profile data).
-  - **Response:** JSON matching the `GuideResponse` schema.
+- **GET `/api/health`**: Health check. Returns `{"status": "ok", "service": "goguide-backend", "version": "0.1.0"}`.
+- **POST `/api/guide`**: Takes a `GuideRequest` (message and profile data) and returns a `GuideResponse`. Affordability needs `tuition_per_year` and `living_per_year` in the student profile. `expected_entry_salary` is monthly INR.
+- **POST `/api/quick-doubts`**: Takes `{"message": "..."}` and returns `{"status": "AVAILABLE", "answer": "..."}`.
 
-- **POST `/api/quick-doubts`**
-  - **Purpose:** Chatbot API for answering immediate student queries.
-  - **Request:** `{"message": "What is the difference between computer science and IT?"}`
-  - **Response:** `{"status": "AVAILABLE", "answer": "..."}`
-
-## 8. Testing
-To run the automated backend test suite, use `pytest`:
+## 9. Testing
 ```powershell
 cd backend
 .\venv\Scripts\activate
-pytest
+python -m pytest
 ```
-*Note: Test execution requires a valid python environment with `pytest-anyio` and the app dependencies installed.*
 
-## 9. Privacy & Data Handling
-GoGuide is designed with a strict privacy-first architecture:
-- **No User Accounts:** The platform requires zero registration or persistent user accounts.
-- **No Server-Side Storage:** User profile data is processed entirely in-memory for inference. No data is stored, retained, or logged in a persistent database.
-- **Local AI:** By using local LLM providers (e.g., Ollama), sensitive questionnaire data can remain entirely on the host machine without ever reaching external cloud providers.
-- Open source transparency allows users to verify our data handling practices.
-
-## 10. Development Notes
-- **Ports:** The backend is configured to run on port `8001` (to avoid conflicts with default `8000`), and the frontend on port `3000`. Ensure `NEXT_PUBLIC_API_URL=http://localhost:8001` in the frontend environment.
-- **Ollama:** If using `LLM_PROVIDER=local`, ensure the Ollama server is running and the specified `LLM_MODEL` (e.g., `qwen3:4b-instruct`) is pulled locally (`ollama run qwen3:4b-instruct`).
-- **RAG Dependency:** The `/api/guide` endpoint relies on FAISS. You MUST run the index build script (`build_rag_index.py`) before attempting to get recommendations, otherwise, the backend will fail to retrieve context.
+## 10. Privacy and Data Handling
+- No user accounts or user database.
+- With `LLM_PROVIDER=local`, guide requests are answered by a model on your machine.
+- Quick Doubts sends your message to Google's Gemini API.
+- Cloud LLM providers receive the data included in the guide prompt.
+- Do not enter sensitive personal information.
 
 ## 11. Troubleshooting
-
-- **`uvicorn` not recognized:** Ensure your Python virtual environment is activated (`.\venv\Scripts\activate`) before running the command.
-- **Port 8001 in use:** If port 8001 is already bound, specify a different port: `uvicorn app.main:app --port 8002` and update the frontend `.env.local`.
-- **Backend returns `503 Service Unavailable`:** This commonly happens if the LLM provider fails. Check your `LLM_PROVIDER` setting. If `local`, verify Ollama is running and accessible at `OLLAMA_BASE_URL`.
-- **RAG index not found errors:** Ensure `python -m scripts.build_rag_index` completed successfully and `backend/data/rag/index.faiss` exists.
-- **Frontend cannot reach backend:** Ensure `NEXT_PUBLIC_API_URL` points precisely to your running FastAPI instance (e.g., `http://localhost:8001`).
+- **`uvicorn` not found:** Activate the virtual environment first.
+- **Port 8001 in use:** Start the backend on another port, set `BACKEND_URL` to match and restart the frontend.
+- **`503 Service Unavailable`:** The LLM provider may have failed. Check `LLM_PROVIDER`, and for local use check that Ollama is running.
+- **RAG index not found:** Run `python -m scripts.build_rag_index` and check that `backend/data/rag/index.faiss` exists.
+- **Frontend cannot reach backend:** Check that the backend is running and `BACKEND_URL` points to it.
 
 ## 12. Project Status
-- **Core Recommendation Engines:** Implemented (Skill Gap, Financial Solver, Pathway Engine).
-- **Backend API:** Functioning REST API with FastAPI, integrating FAISS RAG and local/remote LLMs.
-- **Frontend UI:** Next.js application structure established.
-- **Account & Persistence:** Intentionally excluded for maximum privacy.
-- **Production Deployment:** Not yet deployed; designed for Render (backend) and Vercel (frontend).
+- **Engines:** Skill gap, financial solver and pathway engine implemented, with the limitations above.
+- **Backend API:** Working FastAPI service with FAISS retrieval.
+- **Frontend:** Working questionnaire and chat connected to the backend.
+- **Deployment:** Not yet deployed. Intended for Vercel (frontend) and Render (backend). A hosted backend cannot use Ollama on your own computer.
