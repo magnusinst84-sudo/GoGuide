@@ -1180,7 +1180,7 @@ function initStep4Handlers() {
     console.log('[GoGuide] GuideRequest Payload:', guidePayload);
 
     // Call real backend endpoint
-    fetch('http://127.0.0.1:8001/api/guide', {
+    fetch('/api/guide', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(guidePayload),
@@ -2563,7 +2563,7 @@ function initAiChatDropdown() {
   async function generateAiResponse(userQuery) {
     let reply = '';
     try {
-      const response = await fetch('http://127.0.0.1:8001/api/quick-doubts', {
+      const response = await fetch('/api/quick-doubts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: userQuery }),
